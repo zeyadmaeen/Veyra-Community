@@ -1,0 +1,23 @@
+name: Windows beta package
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: ./Package.ps1
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME Veyra-Windows-x64.zip SHA256.txt --prerelease --verify-tag --title "Veyra 1.0 Beta 1" --notes-file DOWNLOAD.md

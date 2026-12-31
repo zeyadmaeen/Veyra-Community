@@ -1,0 +1,25 @@
+{
+  "name": "kiro",
+  "version": "1.0.0-beta.1",
+  "description": "Offline-first Windows avatar companion with local chat, voice and desktop controls",
+  "main": "desktop.cjs",
+  "scripts": {
+    "start": "node launch.cjs",
+    "dashboard": "node dashboard.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "test:live": "node --test tests/live.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "docx": "9.24.0",
+    "electron": "^41.10.7",
+    "fast-xml-parser": "5.12.1",
+    "gsap": "3.15.1",
+    "playwright-core": "1.66.1",
+    "sherpa-onnx-node": "^1.12.20"
+  },
+  "private": true
+}

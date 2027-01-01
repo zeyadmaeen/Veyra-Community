@@ -26,3 +26,9 @@ export function spokenIntent(text){
  if(/^(?:open|launch|visit|go to|start|search)\s/i.test(s))return s
  return text
 }
+
+export function conversational(input){
+ const text=input.toLowerCase().trim().replace(/^(?:(?:hey|hi|okay)(?:[, ]+(?:veyra|vera))?[,!. ]+)?(?:(?:can|could|would) you |please )*/,'')
+ if(/\b(?:github|wikipedia|web|online|search|look up|open|browse|my screen|this window|excel|in word|document|spreadsheet|cell|launch|latest|today|current|news)\b/.test(text))return false
+ return /^(?:what\b|what's\b|tell me\b|explain\b|make (?:it|that) (?:shorter|simpler|clearer)|summari[sz]e (?:this|that|it|those)|why\b|how\b|who\b|which\b|where\b|when\b|say that again|give me an example|help me understand)/.test(text)
+}

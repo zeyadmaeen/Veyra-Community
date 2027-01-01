@@ -1,5 +1,5 @@
 import {missions} from '/missions.mjs';
-import {command,spokenIntent} from '/commands.mjs';
+import {command,spokenIntent,conversational} from '/commands.mjs';
 let analyser,micEnergy=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.pause==='true';
 let playing=false,player,version=0,ac,recording;
 const $=s=>document.querySelector(s),box=$('textarea'),feed=$('article');
@@ -100,11 +100,11 @@ $('form').onsubmit=async e=>{
  if(action.speech){caption(action.speech);if(voice)readAloud(action.speech)}
  return
  }
- const followUp=/^(?:(?:can|could|would) you )?(?:tell me more|explain (?:it|that)|make (?:it|that) (?:shorter|simpler|clearer)|summari[sz]e (?:this|that|it|those)|what (?:about|did you mean)|why\b|how so\b|say that again)/i.test(text)
+ const followUp=conversational(text)
  if(/^(?:repeat that|say that again|what did you say)[.!?]*$/i.test(text)&&last){print('VEYRA',last);if(voice)readAloud(last);return}
  if(native&&!followUp&&text.length<=900&&!text.includes('\n')){
  const result=await native.operate(text,true)
- if(result!==null){print('VEYRA',result);last=result;recentResult=result.slice(0,1600);if(voice)readAloud(result.replace(/https:\/\/\S+/g,''));return}
+ if(result!==null){print('VEYRA',result);if(result!=='Cancelled.'){last=result;recentResult=result.slice(0,1600)};if(voice)readAloud(result.replace(/https:\/\/\S+/g,''));return}
  }
  { last=await api('/chat',{text,history:recentResult?[...history,{role:'assistant',content:recentResult}]:history,pref:[localStorage.kiro,...memories()].filter(Boolean).join(" · ").slice(0,500)});
  recentResult=''

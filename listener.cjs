@@ -19,7 +19,7 @@ $c=[System.Speech.Recognition.Grammar]::new($commands)
 $c.Enabled=$false
 $brief=[System.Speech.Recognition.GrammarBuilder]::new()
 $brief.Culture=$e.RecognizerInfo.Culture
-$brief.Append([System.Speech.Recognition.Choices]::new([string[]]@('create a research brief on','create a literature brief on','make a research brief on','make a literature brief on')))
+$brief.Append([System.Speech.Recognition.Choices]::new([string[]]@('create a research brief on','create a literature brief on','make a research brief on','make a literature brief on','what is','what are','tell me about','explain')))
 $brief.AppendDictation()
 $g=[System.Speech.Recognition.Grammar]::new($brief)
 $g.Enabled=$false

@@ -12,3 +12,9 @@ test('CPU and memory percentages are bounded',()=>{
  assert.ok(cpu===null||cpu>=0&&cpu<=100)
  assert.ok(ram>0&&ram<=100)
 })
+
+test('voice follow-ups and imperfect questions stay local without masking tool requests',async()=>{
+ const {conversational}=await import('../web/commands.mjs')
+ for(const q of ['What a solar power','What is solar power?','Could you explain that more simply','Give me an example'])assert.equal(conversational(q),true)
+ for(const q of ['What does Wikipedia say about solar power','Could you open Word','Search online for news'])assert.equal(conversational(q),false)
+})

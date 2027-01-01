@@ -17,7 +17,7 @@ Section
  CreateShortCut "$SMPROGRAMS\Veyra.lnk" "$INSTDIR\Veyra.exe"
  CreateShortCut "$DESKTOP\Veyra.lnk" "$INSTDIR\Veyra.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "DisplayName" "Veyra Desktop"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "DisplayVersion" "1.1.0-beta.2"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "DisplayVersion" "1.1.0-beta.3"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "DisplayIcon" "$INSTDIR\Veyra.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  Exec '"$INSTDIR\Veyra.exe"'

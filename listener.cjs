@@ -23,6 +23,11 @@ $brief.Append([System.Speech.Recognition.Choices]::new([string[]]@('create a res
 $brief.AppendDictation()
 $g=[System.Speech.Recognition.Grammar]::new($brief)
 $g.Enabled=$false
+$sessionBuilder=[System.Speech.Recognition.GrammarBuilder]::new([System.Speech.Recognition.Choices]::new([string[]]@('stop listening','end conversation','stop conversation','goodbye','say that again','tell me more')))
+$sessionBuilder.Culture=$e.RecognizerInfo.Culture
+$sessionGrammar=[System.Speech.Recognition.Grammar]::new($sessionBuilder)
+$sessionGrammar.Enabled=$false
+$e.LoadGrammar($sessionGrammar)
 $e.LoadGrammar($g)
 $e.LoadGrammar($c)
 $e.LoadGrammar($w)
@@ -36,6 +41,7 @@ do{
  $hit=$e.Recognize([TimeSpan]::FromSeconds(5))
  if(!$hit -or $hit.Confidence -lt 0.65){continue}
  }
+ $sessionGrammar.Enabled=$true
  $g.Enabled=$true
  $c.Enabled=$true
  $d.Enabled=$true
@@ -45,6 +51,7 @@ do{
  $result=$e.Recognize([TimeSpan]::FromSeconds(${continuous?25:8}))
  if($result -and $result.Confidence -gt 0.45){[Console]::WriteLine('text '+$result.Text)}
  else{[Console]::WriteLine('missed')}
+ $sessionGrammar.Enabled=$false
  $g.Enabled=$false
  $c.Enabled=$false
  $w.Enabled=$true

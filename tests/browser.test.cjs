@@ -20,3 +20,16 @@ const result=cp.spawnSync('powershell.exe',['-NoProfile','-Command',script],{enc
 assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/text .*open youtube through google chrome/i)
 
 })
+
+test('Continuous conversation recognizes stop listening',{skip:process.platform!=='win32'},()=>{
+const cp=require('child_process')
+const script=require('../listener.cjs')(true,true).replace('$e.SetInputToDefaultAudioDevice()',[
+'$v=New-Object System.Speech.Synthesis.SpeechSynthesizer',
+'$m=New-Object IO.MemoryStream',
+'$v.SetOutputToWaveStream($m)',
+"$v.Speak('Stop listening')",
+'$v.Dispose();$m.Position=0;$e.SetInputToWaveStream($m)'].join('\n'))
+const result=cp.spawnSync('powershell.exe',['-NoProfile','-Command',script],{encoding:'utf8'})
+assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/text stop listening/i)
+
+})

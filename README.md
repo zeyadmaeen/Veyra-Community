@@ -1,4 +1,4 @@
-# Veyra Community · 1.1 Beta 1
+# Veyra Community · 1.1 Beta 2
 
 ![Windows](https://img.shields.io/badge/Windows-x64-0078D4) ![Node](https://img.shields.io/badge/Node-24-397a39) ![Electron](https://img.shields.io/badge/Electron-41-47848f) ![Voice](https://img.shields.io/badge/voice-en--US-6761bb) ![Blender](https://img.shields.io/badge/Blender-5.3-orange) ![Checks](https://github.com/zeyadmaeen/Veyra-Community/actions/workflows/checks.yml/badge.svg) ![Issues](https://img.shields.io/github/issues/zeyadmaeen/Veyra-Community) ![Pull requests](https://img.shields.io/github/issues-pr/zeyadmaeen/Veyra-Community) ![Forks](https://img.shields.io/github/forks/zeyadmaeen/Veyra-Community) ![Downloads](https://img.shields.io/github/downloads/zeyadmaeen/Veyra-Community/total)
 

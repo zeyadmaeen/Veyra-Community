@@ -1,6 +1,6 @@
 {
   "name": "kiro",
-  "version": "1.0.0-beta.1",
+  "version": "1.1.0-beta.1",
   "description": "Offline-first Windows avatar companion with local chat, voice and desktop controls",
   "main": "desktop.cjs",
   "scripts": {

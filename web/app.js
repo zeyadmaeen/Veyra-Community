@@ -3,6 +3,7 @@ import {command,spokenIntent} from '/commands.mjs';
 let analyser,micEnergy=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.pause==='true';
 let playing=false,player,version=0,ac,recording;
 const $=s=>document.querySelector(s),box=$('textarea'),feed=$('article');
+let recentResult=""
 let history=[],last='',busy=false,voice=true,nativeListening=false,wakeOn=false,quick=false
 let ongoing=false
 const native=window.companion
@@ -17,7 +18,7 @@ function submitVoice(words){
 function print(name,text){
  caption(text);if(name==='YOU')feed.querySelector('.demos')?.remove();const b=document.createElement('b'),p=document.createElement('p');b.textContent=name;b.classList.toggle('user',name==='YOU');p.textContent=text;feed.append(b,p);if(!paused&&window.gsap)gsap.from([b,p],{opacity:0,y:7,duration:.3,stagger:.04});feed.scrollTop=feed.scrollHeight
 }
-function reset(){if(busy)return;$('#events')?.replaceChildren();history=[];last='';feed.replaceChildren();silence();print('VEYRA','How can I help?')}
+function reset(){if(busy)return;recentResult='';native?.forgetTopic();$('#events')?.replaceChildren();history=[];last='';feed.replaceChildren();silence();print('VEYRA','How can I help?')}
 const recall=$('#recall')
 function saveChat(){
  if(localStorage.recall==='on')localStorage.chat09=JSON.stringify(history.slice(-8).map(m=>({role:m.role,content:m.content.slice(0,1600)})))
@@ -57,7 +58,7 @@ $('form').onsubmit=async e=>{
  if(/^(remember our conversations|remember our chats|forget our conversations|forget our chats)[.!?]*$/i.test(text)){
  const remember=/^remember/i.test(text)
  if(remember!== (localStorage.recall==='on'))toggleChat()
- if(!remember){history=[];last='';feed.replaceChildren();saveChat()}
+ if(!remember){recentResult='';native?.forgetTopic();history=[];last='';feed.replaceChildren();saveChat()}
  caption(recall.textContent);return
  }
  if(native){
@@ -99,11 +100,14 @@ $('form').onsubmit=async e=>{
  if(action.speech){caption(action.speech);if(voice)readAloud(action.speech)}
  return
  }
- if(native&&text.length<=900&&!text.includes('\n')){
+ const followUp=/^(?:(?:can|could|would) you )?(?:tell me more|explain (?:it|that)|make (?:it|that) (?:shorter|simpler|clearer)|summari[sz]e (?:this|that|it|those)|what (?:about|did you mean)|why\b|how so\b|say that again)/i.test(text)
+ if(/^(?:repeat that|say that again|what did you say)[.!?]*$/i.test(text)&&last){print('VEYRA',last);if(voice)readAloud(last);return}
+ if(native&&!followUp&&text.length<=900&&!text.includes('\n')){
  const result=await native.operate(text,true)
- if(result!==null){print('VEYRA',result);last=result;if(voice)readAloud(result.replace(/https:\/\/\S+/g,''));return}
+ if(result!==null){print('VEYRA',result);last=result;recentResult=result.slice(0,1600);if(voice)readAloud(result.replace(/https:\/\/\S+/g,''));return}
  }
- { last=await api('/chat',{text,history,pref:[localStorage.kiro,...memories()].filter(Boolean).join(" · ").slice(0,500)});
+ { last=await api('/chat',{text,history:recentResult?[...history,{role:'assistant',content:recentResult}]:history,pref:[localStorage.kiro,...memories()].filter(Boolean).join(" · ").slice(0,500)});
+ recentResult=''
  history.push({role:'user',content:text},{role:'assistant',content:last});history=history.slice(-8);saveChat()
  }
  print('VEYRA',last);
@@ -229,10 +233,14 @@ $('#memory').onclick=()=>editStore(true);$('#pref').onclick=()=>editStore(false)
  box.value=b.dataset.cmd;box.focus()
  if(!box.value.endsWith(' '))$('form').requestSubmit()
  }
+ $('#retrySetup').onclick=async()=>{await api('/setup',{});update()}
  async function update(){
  if(document.hidden)return
  try{
  const s=JSON.parse(await api('/status',{}))
+ $('#setupState').hidden=!s.setup?.message
+ $('#setupState span').textContent=s.setup?.message||''
+ $('#retrySetup').hidden=!s.setup?.failed
  $('#gpu').textContent=s.gpu?s.gpu.load+'%':'—'
  $('#temp').textContent=s.gpu?s.gpu.temp+' °C':'—'
  $('#video').textContent=s.gpu?'VRAM   '+(s.gpu.used/1024).toFixed(1)+' / '+(s.gpu.total/1024).toFixed(1)+' GB':'VRAM • NO SAMPLE'
@@ -257,6 +265,7 @@ $('#memory').onclick=()=>editStore(true);$('#pref').onclick=()=>editStore(false)
  ctx.fillStyle=fill;ctx.fillRect(-radius,-radius,2*radius,2*radius)
  }
  // Concentric instrument markings surround a deformable mesh of light.
+ let nextBlink=2300,blinkEnd=0,previousPose='',lastPose=0
  function draw(ms){
  if(document.hidden||ms-lastFrame<(paused?240:33))return
  const dt=Math.min(60,ms-lastFrame);lastFrame=ms
@@ -268,6 +277,13 @@ $('#memory').onclick=()=>editStore(true);$('#pref').onclick=()=>editStore(false)
  if(playing&&analyser){
  analyser.getByteTimeDomainData(signal)
  volume=Math.min(1,Math.sqrt(signal.reduce((v,x)=>v+(x-128)**2,0)/256)/32)
+ }
+ const face=$('#portrait')
+ if(!face.hidden){
+ if(ms>nextBlink){blinkEnd=ms+134;nextBlink=ms+2900+Math.random()*2500}
+ const pose=paused?'':ms<blinkEnd?'-blink':!playing||volume<.035?'':volume>.23?'-talk':'-soft'
+ if(previousPose!==pose&&ms-lastPose>68){face.src='/'+localStorage.veyraLook+pose+'.png';previousPose=pose;lastPose=ms}
+ face.style.transform=paused?'none':'translateY('+(Math.sin(ms*.002)*3-(active?6:0))+'px) rotate('+(active?-3:Math.sin(ms*.0012)*1.2)+'deg)'
  }
  amplitude=paused?0:amplitude*.76+volume*.24
  if(!paused)phase+=dt*.00046*(busy?3:1)
@@ -325,9 +341,12 @@ appearance.onchange=()=>{
  const value=appearance.value
  localStorage.veyraLook=value
  $('#portrait').hidden=value==='core'
- if(['nova','ember'].includes(value))$('#portrait').src='/'+value+'.png'
+ if(['nova','ember'].includes(value)){
+ $('#portrait').src='/'+value+'.png'
+ for(const pose of ['-blink','-soft','-talk']){const image=new Image();image.src='/'+value+pose+'.png'}
+ }
 }
-appearance.value=localStorage.veyraLook||'core';appearance.onchange()
+appearance.value=localStorage.veyraLook||'nova';appearance.onchange()
 $('#voiceSetup').append($('#speaker'),$('#test'),$('#voice'),$('#motion'),$('#memory'),$('#pref'))
 $('#settings').onclick=()=>options.showModal()
 $('#done').onclick=()=>options.close()
@@ -385,7 +404,7 @@ if(native){
  if(phase==='heard')return
  if(phase==='listening'||phase==='starting'){
  if(!document.querySelector('dialog[open]')&&!document.body.classList.contains('focus'))focusCore()
- if(!ongoing||phase==='starting')silence();caption(phase==='starting'?'Opening microphone…':'Listening…')
+ if(!ongoing||phase==='starting'){silence();caption(phase==='starting'?'Opening microphone…':'Listening…')}else if($('#caption').textContent==='Opening microphone…')caption('Listening…')
  }else if(phase==='missed')caption(ongoing?'Listening again…':'No clear speech detected. Click Speak now and speak after the chime.')
  else if(phase==='failed')caption('Could not start Windows speech. Check your microphone and English (US) speech pack.')
  else caption('Ready')

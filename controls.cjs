@@ -36,18 +36,7 @@ async function run(text,session,confirm,progress){
  for(const step of steps){
  try{
  progress('Reading window · '+(done.length+1)+' of '+steps.length)
- const before=await access(session)
- if(session.owner&&session.owner!==before.owner)throw Error('The window changed.')
- session.owner=before.owner
- if(!before.items.length)throw Error('No accessible controls found.')
- const item=await choose(step,before.items)
- if(session.controller.signal.aborted||!await confirm(before.title,item,step))throw Error('Cancelled.')
- await access(session,{...item,title:before.title,owner:before.owner})
- await new Promise(r=>setTimeout(r,650))
- const after=await access(session)
- if(after.owner!==before.owner)throw Error('The window changed.')
- if(!item.value&&before.title===after.title&&JSON.stringify(before.items)===JSON.stringify(after.items))throw Error('Requested '+item.name+' but no visible change was detected. Check before retrying.')
- done.push(item.name)
+ done.push(await require('./recovery.cjs').stepOnce(session,step,confirm,progress,access,choose))
  }catch(e){return 'Stopped at step '+(done.length+1)+'. '+e.message+(done.length?' Earlier controls: '+done.join(', '):'')}
  }
  return 'Window updated after '+done.join(', ')+'.'

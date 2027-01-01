@@ -139,6 +139,7 @@ async function liveScreen(){
  },()=>{if(session===sharing){revoke();send('phase','progress Screen capture failed.')}})
  expiry=setTimeout(revoke,1800000);update()
 }
+connect('forgetTopic',()=>{lastSearch=null})
 connect('liveScreen',liveScreen)
 connect('playback',onPlayback)
 async function choose(){
@@ -170,7 +171,7 @@ async function operate(text,infer=false){
  try{
  if(!job){
  send('phase','progress Interpreting your request locally…')
- job=await require('./planner.cjs').plan(text,lastSearch?.topic)
+ job=await require('./planner.cjs').plan(text,lastSearch?lastSearch.source+" / "+lastSearch.topic:"")
  if(locked||ticket!==turn)return 'Cancelled.'
  if(!job)return null
  if(job.kind==='unsupported')return 'I cannot perform that action yet. I can read Wikipedia or GitHub, create a source pack, append to Word or update an Excel cell.'

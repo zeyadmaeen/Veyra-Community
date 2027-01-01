@@ -135,3 +135,5 @@ body:not(.focus) #caption,body:not(.focus) #voiceKeys,body:not(.focus) #tip{disp
 #liveScreen[aria-pressed=true]{color:#ffc995;border-color:#ff9966;background:#432a1c}
 #voiceKeys button{padding:9px 12px}
 #appearance{padding:6px 14px;color:#9bf7ea;background:#122432;border-radius:14px}
+
+#setupState{font-size:13px;color:#ffe1a3;padding:6px 12px;text-align:center}#portrait{will-change:transform}

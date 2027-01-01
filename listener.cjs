@@ -27,6 +27,8 @@ $e.LoadGrammar($g)
 $e.LoadGrammar($c)
 $e.LoadGrammar($w)
 $e.LoadGrammar($d)
+$e.EndSilenceTimeout=[TimeSpan]::FromMilliseconds(700)
+$e.EndSilenceTimeoutAmbiguous=[TimeSpan]::FromMilliseconds(1100)
 $e.SetInputToDefaultAudioDevice()
 [Console]::WriteLine('ready')
 do{

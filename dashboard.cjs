@@ -7,12 +7,13 @@ process.on('disconnect',()=>process.exit())
 const base=require('./endpoint.cjs'), origin='http://127.0.0.1:'+port;
 const reports=path.join(process.env.LOCALAPPDATA,'Kiro','Reports');
 fs.mkdirSync(reports,{recursive:true});
+const bootstrap=port===11541&&fs.existsSync('runtime/auto-setup')?require('./setup.cjs').setup(base,ready):null
 let child;
 async function ready(){
  try{if((await fetch(base+'/api/tags',{signal:AbortSignal.timeout(2000)})).ok)return}catch{}
  if(!child){
  if(!fs.existsSync('runtime/ollama.exe'))throw Error('Start Ollama and download qwen3:4b and qwen3-vl:2b.');
- child=cp.spawn(path.resolve('runtime/ollama.exe'),['serve'],{windowsHide:true,env:{...process.env,OLLAMA_HOST:'127.0.0.1:11539',OLLAMA_NO_CLOUD:'1',OLLAMA_MODELS:path.resolve('models'),OLLAMA_KEEP_ALIVE:'2m',OLLAMA_NUM_PARALLEL:'1'}});
+ child=cp.spawn(path.resolve('runtime/ollama.exe'),['serve'],{windowsHide:true,env:{...process.env,OLLAMA_HOST:'127.0.0.1:11539',OLLAMA_NO_CLOUD:'1',OLLAMA_MODELS:bootstrap?path.join(process.env.LOCALAPPDATA,'Veyra','models'):path.resolve('models'),OLLAMA_KEEP_ALIVE:'2m',OLLAMA_NUM_PARALLEL:'1'}});
  child.once('error',err=>{console.error('Ollama startup failed:',err.message);child=null});
  child.stderr.resume();child.stdout.resume();child.on('exit',()=>child=null);
  }
@@ -41,12 +42,13 @@ http.createServer(async(req,res)=>{
  if(port===11541&&(!secret||req.headers['x-veyra']!==secret))return send('Forbidden',403)
  if(req.headers.host!=='127.0.0.1:'+port)return send('Forbidden',403);
  if(req.method==='GET'&&req.url==='/gsap.js')return send(fs.readFileSync(require.resolve('gsap/dist/gsap.min.js')),200,'text/javascript')
- if(req.method==='GET'&&['/nova.png','/ember.png'].includes(req.url)){res.writeHead(200,{'Content-Type':'image/png'});return res.end(fs.readFileSync('web'+req.url))}
+ if(req.method==='GET'&&/^\/(nova|ember)(-soft|-blink|-talk)?\.png$/.test(req.url)){res.writeHead(200,{'Content-Type':'image/png'});return res.end(fs.readFileSync('web'+req.url))}
  if(req.method==='GET'&&req.url==='/deck.css')return send(fs.readFileSync('web/deck.css'),200,'text/css')
  if(req.method==='GET'&&['/missions.mjs','/commands.mjs','/','/app.js','/three.module.min.js','/three.core.min.js'].includes(req.url))return send(fs.readFileSync('web'+(req.url==='/'?'/index.html':req.url)),200,req.url==='/'?'text/html':'text/javascript');
  if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send('Forbidden',403);
+ if(req.url==='/setup'&&bootstrap){bootstrap.start();return send('Started')}
  if(req.url==='/status'){
- const usage=require('./telemetry.cjs')();usage.gpu=require('./telemetry.cjs').gpu()
+ const usage=require('./telemetry.cjs')();usage.setup=bootstrap?.status();usage.gpu=require('./telemetry.cjs').gpu()
  try{
  const r=await fetch(base+'/api/tags',{signal:AbortSignal.timeout(1300),redirect:'error'})
  usage.model=(await r.json()).models.some(m=>m.name==='qwen3:4b')
@@ -94,4 +96,4 @@ http.createServer(async(req,res)=>{
  const reply=await require('./conversation.cjs')({text,history,pref},chat);
  send(reply);
  }catch(e){send(e.message,500)}
-}).listen(port,'127.0.0.1',()=>{process.send?.(origin);console.log(origin);ready().catch(console.error);if(!process.argv.includes('--test'))cp.spawn('explorer.exe',[origin])});
+}).listen(port,'127.0.0.1',()=>{process.send?.(origin);console.log(origin);(bootstrap?bootstrap.start():ready()).catch(console.error);if(!process.argv.includes('--test'))cp.spawn('explorer.exe',[origin])});

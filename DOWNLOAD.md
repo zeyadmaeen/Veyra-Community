@@ -1,6 +1,9 @@
-# Windows x64 beta
+# Veyra 1.1 beta for Windows x64
 
-1. Download Veyra-Windows-x64.zip and extract the whole folder. The beta is unsigned. Check the archive against SHA256.txt. Leave Windows protections enabled.
-2. Install [Ollama for Windows](https://ollama.com/download/windows). In PowerShell run `ollama pull qwen3:4b` and `ollama pull qwen3-vl:2b`. Leave Ollama running on its default local port. The model downloads require several GB.
-3. Open Veyra.exe in the extracted folder. Start conversation uses English (US) Windows Speech and Windows voices. Use a headset for interruption tests. Close other Veyra versions first.
-4. Optional features require desktop Word and Excel or Google Chrome. Start with a sample document. Avoid sensitive windows, accounts, transactions and production data. Read the privacy and limitations notes in the repository before enabling screen or microphone access.
+Download **Veyra-Setup-x64.exe** and open it once. Quit any previous Veyra from the tray first. The installer creates Desktop and Start shortcuts for the current user, includes a CPU runtime and launches Veyra. No separate Node or Ollama setup is required. The unsigned beta may be blocked by Windows. Keep protections enabled. Compare the download against SHA256.txt.
+
+First launch downloads Qwen3 4B and Qwen3 VL 2B from Ollama (roughly 5 GB total). Allow at least 8 GB of free space. Check progress in the app. An interrupted setup retries automatically and offers Retry setup. Models are cached under LocalAppData/Veyra/models. Uninstall through Windows Settings. Removing the app leaves models, chat preferences and reports in place.
+
+For a portable installation, extract the complete ZIP. That alternative uses a separately installed Ollama on port 11434 with qwen3:4b and qwen3-vl:2b.
+
+Use English (US) Windows Speech and a headset for interruption tests. Select Start conversation and speak after Listening appears. Office workflows require desktop Word and Excel. Browser research requires Chrome. Use sample documents and avoid sensitive accounts. Review the privacy notes in the repository before enabling voice or screen access.

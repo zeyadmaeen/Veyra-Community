@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('companion',{
  resize:()=>ipcRenderer.send('reveal'),summon:()=>ipcRenderer.send('summon'),
  toggle:()=>ipcRenderer.send('wakeToggle'),sync:()=>ipcRenderer.send('syncMic'),
  dismiss:()=>ipcRenderer.send('dismiss'),quit:()=>ipcRenderer.send('quit'),
- screen:()=>ipcRenderer.send('liveScreen'),playback:on=>ipcRenderer.send('playback',on),
+ forgetTopic:()=>ipcRenderer.send('forgetTopic'),screen:()=>ipcRenderer.send('liveScreen'),playback:on=>ipcRenderer.send('playback',on),
  converse:()=>ipcRenderer.send('converse'),release:()=>ipcRenderer.send('release'),
  resume:id=>ipcRenderer.send('resumeTurn',id),operate:(text,infer=false)=>ipcRenderer.invoke('operate',text,infer),
  phase:on('phase'),heard:on('words'),state:on('micState')

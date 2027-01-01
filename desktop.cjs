@@ -48,7 +48,7 @@ function disable(){
 function listen(once){
  if(locked||!consent)return
  stop()
- const engine=listener=cp.spawn(path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe'),['-NoProfile','-NonInteractive','-Command',wakeSource(once,continuous)],{windowsHide:true})
+ const engine=listener=cp.spawn(path.join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe'),['-NoProfile','-NonInteractive','-Command',wakeSource(once,continuous,require('fs').existsSync(path.join(__dirname,'sherpa-onnx-whisper-base.en/base.en-decoder.int8.onnx')))],{windowsHide:true})
  engine.stderr.resume()
  let failed=false
  const fail=()=>{
@@ -69,11 +69,23 @@ function listen(once){
  if(line==='listening'){if(!continuous)reveal();send('phase','listening')}
  if(line==='missed')send('phase','missed')
  if(line.startsWith('text ')){
- const words=line.slice(5).trim()
+ const [words,clip]=line.slice(5).trim().split('|')
  if(/^(?:stop listening|end conversation|stop conversation|goodbye)[.!?]*$/i.test(words)){endSession();return}
  send('phase','heard')
  if(continuous)stop()
- send('words',words,continuous?++turn:0)
+ const id=continuous?++turn:0
+ if(!clip||!id)return send('words',words,id)
+ const finish=result=>{
+ if(result.id!==id)return
+ clearTimeout(timer)
+ backend.off('message',finish)
+ if(id!==turn||locked||!continuous)return
+ if(/^(stop listening|end conversation|goodbye|stop conversation)$/i.test(result.text||''))return endSession()
+ send('words',result.text||words,id)
+ }
+ const timer=setTimeout(()=>finish({id}),8000)
+ backend.on('message',finish)
+ backend.send({id,clip})
  }
  })
 }

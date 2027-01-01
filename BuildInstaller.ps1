@@ -11,10 +11,14 @@ Get-VerifiedArchive 'dist\nsis.7z' 'https://github.com/electron-userland/electro
 New-Item -ItemType Directory -Force $runtime,dist\nsis | Out-Null
 tar.exe -xf dist\nsis.7z -C dist\nsis
 if($LASTEXITCODE){throw 'NSIS extraction failed'}
-tar.exe -xf dist\ollama.zip -C $runtime --exclude 'lib/ollama/cuda*' --exclude 'lib/ollama/vulkan*'
+tar.exe -xf dist\ollama.zip -C $runtime --exclude 'lib/ollama/cuda_v12*' --exclude 'lib/ollama/vulkan*'
 if($LASTEXITCODE -or !(Test-Path "$runtime\ollama.exe")){throw 'Ollama extraction failed'}
 Invoke-WebRequest 'https://raw.githubusercontent.com/ollama/ollama/v0.40.22/LICENSE' -OutFile "$runtime\LICENSE"
 Set-Content "$runtime\auto-setup" '1'
+Get-VerifiedArchive 'dist\whisper.tar.bz2' 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.en.tar.bz2' '475BC7052CE299C007F6D5D5407BA8601F819A2867F6EECEE510ED17DF581542'
+tar.exe -xjf dist\whisper.tar.bz2 -C "$target\resources\app" --include '*.int8.onnx' --include '*tokens.txt'
+if($LASTEXITCODE -or !(Test-Path "$target\resources\app\sherpa-onnx-whisper-base.en\base.en-decoder.int8.onnx")){throw 'Whisper extraction failed'}
+Invoke-WebRequest 'https://raw.githubusercontent.com/openai/whisper/main/LICENSE' -OutFile "$target\WHISPER-LICENSE.txt"
 $instructions=Get-ChildItem -LiteralPath $target -Force -Recurse | Sort-Object FullName -Descending | ForEach-Object {
  $op=if($_.PSIsContainer){'RMDir'}else{'Delete'}
  $relative=$_.FullName.Substring($target.Length).Replace('$','$$')

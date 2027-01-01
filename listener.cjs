@@ -1,4 +1,4 @@
-module.exports=(once,continuous=false)=>`
+module.exports=(once,continuous=false,neural=false)=>`
 $ErrorActionPreference='Stop'
 $once=$${once?'true':'false'}
 Add-Type -AssemblyName System.Speech
@@ -49,7 +49,13 @@ do{
  [Console]::WriteLine('listening')
  ${continuous?'':'[System.Media.SystemSounds]::Asterisk.Play()'}
  $result=$e.Recognize([TimeSpan]::FromSeconds(${continuous?25:8}))
- if($result -and $result.Confidence -gt 0.45){[Console]::WriteLine('text '+$result.Text)}
+ if($result -and $result.Confidence -gt 0.45){$clip=''
+ if($${neural?'true':'false'} -and $result.Audio){
+ try{$mem=New-Object IO.MemoryStream
+ $result.Audio.WriteToWaveStream($mem)
+ $clip='|'+[Convert]::ToBase64String($mem.ToArray())}catch{}
+ }
+ [Console]::WriteLine('text '+$result.Text+$clip)}
  else{[Console]::WriteLine('missed')}
  $sessionGrammar.Enabled=$false
  $g.Enabled=$false
@@ -59,3 +65,4 @@ do{
 }while(!$once)
 $e.Dispose()
 `
+

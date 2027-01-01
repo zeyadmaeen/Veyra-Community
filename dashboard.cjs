@@ -1,5 +1,10 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 process.chdir(__dirname);
+process.on('message',({id,clip})=>{
+ let text=''
+ try{text=require('./recognize.cjs')(Buffer.from(clip,'base64'))}catch(e){console.error(e.message)}
+ process.send({id,text})
+})
 const secret=process.env.VEYRA_SESSION
 delete process.env.VEYRA_SESSION
 const port=process.argv.includes('--desktop')?11541:11540
@@ -91,6 +96,43 @@ http.createServer(async(req,res)=>{
  }catch(e){logs.push({kind:step.kind,error:e.message});break}
  }
  return send(JSON.stringify({logs}))
+ }
+ if(req.url==='/stream'){
+ const abort=new AbortController()
+ res.on('close',()=>abort.abort())
+ res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'})
+ try{
+ await require('./conversation.cjs')({text,history,pref,stream:true},async messages=>{
+ messages[0].content+=' Return a JSON object with only the answer field.'
+ let raw='',sent=0
+ const r=await fetch(base+'/api/chat',{method:'POST',redirect:'error',signal:abort.signal,body:JSON.stringify({model:'qwen3:4b',messages,stream:true,think:false,format:{type:'object',properties:{answer:{type:'string'}},required:['answer'],additionalProperties:false},options:{num_ctx:4096,num_predict:900,temperature:.3}})})
+ if(!r.ok)throw Error('Model unavailable')
+ let pending=''
+ for await(const chunk of r.body.pipeThrough(new TextDecoderStream())){
+ const lines=(pending+chunk).split('\n')
+ pending=lines.pop()
+ for(const line of lines){
+ if(!line.trim())continue
+ const part=JSON.parse(line)
+ if(part.error)throw Error(part.error)
+ raw+=part.message?.content||''
+ const match=raw.match(/^\s*\{\s*"answer"\s*:\s*"((?:[^"\\]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*)/)
+ if(match){
+ const value=JSON.parse('"'+match[1]+'"')
+ const end=value.length-(/[\uD800-\uDBFF]$/.test(value)?1:0)
+ if(end>sent){res.write(value.slice(sent,end));sent=end}
+ }
+ if(part.done){
+ if(!sent||JSON.parse(raw).answer.length!==sent)throw Error('Invalid answer')
+ return ''
+ }
+ }
+ }
+ throw Error('Incomplete response')
+ })
+ res.end()
+ }catch{res.destroy()}
+ return
  }
  if(req.url!=='/chat')return send('Unknown',404);
  const reply=await require('./conversation.cjs')({text,history,pref},chat);

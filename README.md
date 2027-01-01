@@ -1,4 +1,4 @@
-# Veyra Community · 1.1 Beta 3
+# Veyra Community · 1.2 Beta 1
 
 ![Windows](https://img.shields.io/badge/Windows-x64-0078D4) ![Node](https://img.shields.io/badge/Node-24-397a39) ![Electron](https://img.shields.io/badge/Electron-41-47848f) ![Voice](https://img.shields.io/badge/voice-en--US-6761bb) ![Blender](https://img.shields.io/badge/Blender-5.3-orange) ![Checks](https://github.com/zeyadmaeen/Veyra-Community/actions/workflows/checks.yml/badge.svg) ![Issues](https://img.shields.io/github/issues/zeyadmaeen/Veyra-Community) ![Pull requests](https://img.shields.io/github/issues-pr/zeyadmaeen/Veyra-Community) ![Forks](https://img.shields.io/github/forks/zeyadmaeen/Veyra-Community) ![Downloads](https://img.shields.io/github/downloads/zeyadmaeen/Veyra-Community/total)
 
@@ -29,3 +29,4 @@ Nearby voices can trigger actions. Screen capture may include private material. 
 Use Windows x64, Node 24, English (US) speech and local Ollama with the models in [DOWNLOAD.md](DOWNLOAD.md). Run `npm ci`, `npm test`, then `npm start`. Run `./Package.ps1` from a clean checkout to build the portable ZIP. Render the portraits with `blender -b --factory-startup --python avatars.py`.
 
 See [NOTICE.md](NOTICE.md) for permitted use. This community snapshot has independent history. Changes in a fork do not update the distributed app.
+

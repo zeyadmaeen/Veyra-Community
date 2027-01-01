@@ -1,3 +1,4 @@
+let streamController
 import {missions} from '/missions.mjs';
 import {command,spokenIntent,conversational} from '/commands.mjs';
 let analyser,micEnergy=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.pause==='true';
@@ -106,12 +107,11 @@ $('form').onsubmit=async e=>{
  const result=await native.operate(text,true)
  if(result!==null){print('VEYRA',result);if(result!=='Cancelled.'){last=result;recentResult=result.slice(0,1600)};if(voice)readAloud(result.replace(/https:\/\/\S+/g,''));return}
  }
- { last=await api('/chat',{text,history:recentResult?[...history,{role:'assistant',content:recentResult}]:history,pref:[localStorage.kiro,...memories()].filter(Boolean).join(" · ").slice(0,500)});
+ { last=await streamReply({text,history:recentResult?[...history,{role:'assistant',content:recentResult}]:history,pref:[localStorage.kiro,...memories()].filter(Boolean).join(" · ").slice(0,500)});
  recentResult=''
  history.push({role:'user',content:text},{role:'assistant',content:last});history=history.slice(-8);saveChat()
  }
- print('VEYRA',last);
- if(voice)readAloud(last); }catch(e){print('ERROR',e.message);if(voice)readAloud(e.message)}finally{busy=false;$('#send').disabled=false;$('#status').textContent='READY';if(!document.body.classList.contains('focus'))box.focus()}
+ }catch(e){if(e.name==='AbortError')return;silence();print('ERROR',e.message);if(voice)readAloud(e.message)}finally{busy=false;$('#send').disabled=false;$('#status').textContent='READY';if(!document.body.classList.contains('focus'))box.focus()}
 };
 let ears=null,until=0;
 function stopMic(){
@@ -140,7 +140,56 @@ $('#mic').onclick=async()=>{
  }catch(e){stopMic();print('MIC',e.message)}
 };
 function hint(s){$('#hint').textContent=s;if(/unavailable|didn|listening locally|allow microphone|no words|speak for|denied|transcribing|no audio|failed|not allowed/i.test(s))caption(s)}
+
+async function streamReply(body){
+ const ctl=streamController=new AbortController(),signal=ctl.signal
+ const post=(url,data)=>fetch(url,{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const speak=voice&&!recording
+ $('#stop').hidden=false
+ if(speak){await audio();if(ongoing)native?.playback(true)}
+ const r=await post('/stream',body)
+ if(!r.ok)throw Error(await r.text())
+ print('VEYRA','')
+ const target=feed.lastElementChild
+ let all='',pending='',queue=Promise.resolve(),prep=Promise.resolve()
+ function enqueue(text){
+ if(!speak||!text.trim())return
+ const ready=prep=prep.then(async()=>{
+ signal.throwIfAborted()
+ const response=await post('/say',{text,voice:$('#speaker').value})
+ if(!response.ok)throw Error('Voice unavailable')
+ return ac.decodeAudioData(await response.arrayBuffer())
+ }).catch(()=>null)
+ queue=queue.then(async()=>{
+ const buffer=await ready
+ if(signal.aborted)return
+ if(!buffer){hint('Voice unavailable');return}
+ player=ac.createBufferSource();player.buffer=buffer
+ analyser=ac.createAnalyser();analyser.fftSize=256
+ player.connect(analyser);analyser.connect(ac.destination)
+ playing=true;hint('Speaking')
+ await new Promise(resolve=>{player.onended=resolve;player.start()})
+ if(!signal.aborted){player=null;playing=false}
+ })
+ }
+ const reader=r.body.pipeThrough(new TextDecoderStream()).getReader()
+ while(true){
+ const {done,value:delta}=await reader.read()
+ if(done)break
+ all+=delta;pending+=delta;target.textContent=all;caption(all);feed.scrollTop=feed.scrollHeight
+ let split
+ while((split=pending.search(/(?<=[.!?])\s+|\n/))>=0||pending.length>220){
+ if(split<0)split=Math.max(1,pending.lastIndexOf(' ',220))===1?220:pending.lastIndexOf(' ',220)
+ enqueue(pending.slice(0,split));pending=pending.slice(split).trimStart()
+ }
+ }
+ enqueue(pending);await queue;signal.throwIfAborted()
+ streamController=null;native?.playback(false);$('#stop').hidden=true
+ if(!all.trim())throw Error('Empty model reply')
+ return all
+}
 function silence(){
+ streamController?.abort();streamController=null
  native?.playback(false)
  version++;playing=false;if(player){player.stop();player=null}
  $('#stop').hidden=true
@@ -436,3 +485,4 @@ document.addEventListener('keydown',e=>{
  if(!document.body.classList.contains('focus'))focusCore()
  else native?.dismiss()
 })
+

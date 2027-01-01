@@ -2,6 +2,8 @@ const path=require('node:path'),fs=require('node:fs'),cp=require('node:child_pro
 function parseBrief(text){
  const s=text.trim().replace(/^(?:(?:hey|hi)(?: (?:vera|veyra))?[, ]+|(?:can|could|would) you |please )+/i,'').replace(/[.?!]+$/,'')
  const m=s.match(/^(?:make|prepare|build|create|run|give me) (?:a |an )?(research|literature|academic|source) (?:brief|report|pack) (?:on|about|for) (.+)$/i)||s.match(/^research ()(.+?) and (?:create|make|prepare) (?:a )?word (?:report|brief|document) and (?:an )?excel (?:sheet|spreadsheet|workbook)$/i)
+ const pair=s.match(/^compare (.{1,60}?) (?:and|versus|vs) (.{1,60}?) (?:and |in )(?:prepare |create |make )?(?:a )?word report and (?:an )?excel (?:sheet|workbook|spreadsheet)$/i)
+ if(pair)return {topic:pair[1]+' vs '+pair[2],topics:pair.slice(1),source:'Wikipedia'}
  if(!m)return null
  const topic=m[2].trim()
  if(!topic||topic.length>150||/[\x00-\x1f]/.test(topic))throw Error('Choose a shorter topic.')
@@ -39,7 +41,11 @@ async function research(job){
 }
 async function run(job,progress,existing){
  progress('Searching '+job.source+' in Chrome…')
- const records=existing||await research(job)
+ const records=existing||(await Promise.all((job.topics||[job.topic]).map(async topic=>{
+ const lookup=()=>research({...job,topic})
+ const items=await lookup().catch(()=>{progress('Retrying source lookup for '+topic);return lookup()})
+ return job.topics?items.slice(0,3).map(([title,...rest])=>[topic+' / '+title,...rest]):items
+ }))).flat()
  progress('Creating and checking Excel and Word files…')
  const root=path.join(process.env.LOCALAPPDATA,'Kiro','Reports')
  fs.mkdirSync(root,{recursive:true})

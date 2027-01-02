@@ -23,9 +23,19 @@ async function stepOnce(session,step,confirm,progress,read,choose,delay){
  try{item=await choose(step,before.items)}
  catch(e){
  if(!/No matching control/.test(e.message))throw e
- const fresh=await observe(()=>read(session),s=>{owner(s);return s.items.length&&JSON.stringify(s.items)!==JSON.stringify(before.items)},signal,progress,delay)
- item=await choose(step,fresh.items)
+ for(let retry=1;retry<=4;retry++){
+ progress('Looking again for '+step+' · '+retry+'/4')
+ await (delay||wait)(retry*500,undefined,{signal})
+ signal.throwIfAborted()
+ let fresh
+ try{fresh=await read(session)}catch(err){if(retry===4)throw err;continue}
+ owner(fresh)
+ if(JSON.stringify(fresh.items)===JSON.stringify(before.items))continue
  Object.assign(before,fresh)
+ try{item=await choose(step,fresh.items);break}
+ catch(err){if(!/No matching control/.test(err.message))throw err}
+ }
+ if(!item)throw e
  }
  signal.throwIfAborted()
  if(!await confirm(before.title,item,step))throw Error('Cancelled.')

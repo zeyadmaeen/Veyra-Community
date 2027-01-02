@@ -120,7 +120,7 @@ function revoke(){
  clearTimeout(expiry)
  sharing?.watch?.stop()
  sharing?.controller.abort()
- sharing=null;update()
+ sharing=null;send('scene','');update()
 }
 let lastSearch=null
 function endSession(){
@@ -138,7 +138,7 @@ const beta=require('./beta.cjs')
 async function liveScreen(){
  if(sharing?.watch){revoke();return}
  if(locked||operation)return
- const result=await dialog.showMessageBox(win,{buttons:['Cancel','Start live screen'],defaultId:0,cancelId:0,message:'See the primary screen for 30 minutes?',detail:'Every two seconds Veyra replaces a local image in memory. This can include private content. Vision runs locally when asked. Navigation targets the focused app and requires review. Stop from the core or tray.'})
+ const result=await dialog.showMessageBox(win,{buttons:['Cancel','Start live screen'],defaultId:0,cancelId:0,message:'See the primary screen for 30 minutes?',detail:'Every two seconds Veyra replaces a local image in memory. This can include private content. Local vision automatically summarizes major changes. Summaries are displayed on screen. Navigation targets the focused app and requires review. Stop from the core or tray.'})
  if(result.response!==1||locked||!win.isVisible())return
  revoke()
  const display=String(screen.getPrimaryDisplay().id)
@@ -147,10 +147,35 @@ async function liveScreen(){
  const sources=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:1440,height:900}})
  const source=sources.find(s=>s.display_id===display)||(sources.length===1?sources[0]:null)
  if(!source||source.thumbnail.isEmpty())throw Error()
- return source.thumbnail.toJPEG(80).toString('base64')
+ const frame=source.thumbnail.toJPEG(80).toString('base64')
+ if(session===sharing&&!operation&&!session.analyzing&&Date.now()>(session.next||0)){
+ const sample=source.thumbnail.resize({width:32,height:18}).toBitmap()
+ const changed=!session.sample||sample.reduce((n,v,i)=>n+(Math.abs(v-session.sample[i])>30?1:0),0)>sample.length*.055
+ if(changed){
+ session.analyzing=true
+ session.next=Date.now()+6500
+ send('scene','Reading screen…')
+ inspect('Identify the main app and current activity in one short sentence.',frame,session.controller.signal,true)
+ .then(text=>{if(session===sharing){session.sample=sample;send('scene',text)}})
+ .catch(()=>{if(session===sharing)send('scene','Vision unavailable · retrying')})
+ .finally(()=>{session.analyzing=false})
+ }
+ }
+ return frame
  },()=>{if(session===sharing){revoke();send('phase','progress Screen capture failed.')}})
  expiry=setTimeout(revoke,1800000);update()
 }
+let fullBounds
+connect('compact',on=>{
+ if(on&&!fullBounds){
+ fullBounds=win.getBounds()
+ const a=screen.getDisplayMatching(fullBounds).workArea
+ win.setBounds({x:a.x+a.width-266,y:a.y+a.height-365,width:250,height:350})
+ win.setAlwaysOnTop(true)
+ }else if(!on&&fullBounds){
+ win.setAlwaysOnTop(false);win.setBounds(fullBounds);fullBounds=null
+ }
+})
 connect('forgetTopic',()=>{lastSearch=null})
 connect('liveScreen',liveScreen)
 connect('playback',onPlayback)

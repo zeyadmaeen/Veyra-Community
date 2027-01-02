@@ -1,6 +1,7 @@
 const {contextBridge,ipcRenderer}=require('electron')
 const on=key=>cb=>ipcRenderer.on(key,(_, ...args)=>cb(...args))
 contextBridge.exposeInMainWorld('companion',{
+ compact:on=>ipcRenderer.send('compact',on),scene:on('scene'),
  resize:()=>ipcRenderer.send('reveal'),summon:()=>ipcRenderer.send('summon'),
  toggle:()=>ipcRenderer.send('wakeToggle'),sync:()=>ipcRenderer.send('syncMic'),
  dismiss:()=>ipcRenderer.send('dismiss'),quit:()=>ipcRenderer.send('quit'),

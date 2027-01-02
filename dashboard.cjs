@@ -18,7 +18,7 @@ async function ready(){
  try{if((await fetch(base+'/api/tags',{signal:AbortSignal.timeout(2000)})).ok)return}catch{}
  if(!child){
  if(!fs.existsSync('runtime/ollama.exe'))throw Error('Start Ollama and download qwen3:4b and qwen3-vl:2b.');
- child=cp.spawn(path.resolve('runtime/ollama.exe'),['serve'],{windowsHide:true,env:{...process.env,OLLAMA_HOST:'127.0.0.1:11539',OLLAMA_NO_CLOUD:'1',OLLAMA_MODELS:bootstrap?path.join(process.env.LOCALAPPDATA,'Veyra','models'):path.resolve('models'),OLLAMA_KEEP_ALIVE:'2m',OLLAMA_NUM_PARALLEL:'1'}});
+ child=cp.spawn(path.resolve('runtime/ollama.exe'),['serve'],{windowsHide:true,env:{...process.env,OLLAMA_HOST:'127.0.0.1:11539',OLLAMA_NO_CLOUD:'1',OLLAMA_MODELS:bootstrap?path.join(process.env.LOCALAPPDATA,'Veyra','models'):path.resolve('models'),OLLAMA_KEEP_ALIVE:'12m',OLLAMA_NUM_PARALLEL:'1'}});
  child.once('error',err=>{console.error('Ollama startup failed:',err.message);child=null});
  child.stderr.resume();child.stdout.resume();child.on('exit',()=>child=null);
  }
@@ -138,4 +138,4 @@ http.createServer(async(req,res)=>{
  const reply=await require('./conversation.cjs')({text,history,pref},chat);
  send(reply);
  }catch(e){send(e.message,500)}
-}).listen(port,'127.0.0.1',()=>{process.send?.(origin);console.log(origin);(bootstrap?bootstrap.start():ready()).catch(console.error);if(!process.argv.includes('--test'))cp.spawn('explorer.exe',[origin])});
+}).listen(port,'127.0.0.1',()=>{process.send?.(origin);console.log(origin);(bootstrap?bootstrap.start().then(()=>fetch(base+'/api/generate',{method:'POST',body:JSON.stringify({model:'qwen3:4b',prompt:'',stream:false,options:{num_ctx:4096}})})):ready()).catch(console.error);if(!process.argv.includes('--test'))cp.spawn('explorer.exe',[origin])});

@@ -37,3 +37,15 @@ test('setup finishes with a visible retry after repeated errors',async()=>{
  const runner=setup('http://localhost',noop,async()=>{attempts++;throw Error()},noop)
  await runner.start();assert.equal(attempts,3);assert.equal(runner.status().failed,true)
 })
+
+test('intermediate loading panels are skipped before one dispatch',async()=>{
+ let writes=0,n=0
+ const read=async(_,action)=>{
+ if(action){writes++;return}
+ n++
+ return {...before,title:writes?'Done':'List',items:[{name:n<4?'Loading '+n:'Next page'}]}
+ }
+ const pick=async(_,items)=>{if(items[0].name!=='Next page')throw Error('No matching control');return items[0]}
+ assert.equal(await stepOnce(session(),'Next',()=>true,noop,read,pick,noop),'Next page')
+ assert.equal(writes,1)
+})

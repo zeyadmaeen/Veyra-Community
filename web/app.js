@@ -290,6 +290,7 @@ $('#memory').onclick=()=>editStore(true);$('#pref').onclick=()=>editStore(false)
  $('#setupState').hidden=!s.setup?.message
  $('#setupState span').textContent=s.setup?.message||''
  $('#retrySetup').hidden=!s.setup?.failed
+ $('#pet').dataset.mood=s.gpu?.temp>=82?'Cooling down · GPU '+s.gpu.temp+'°C':s.ram>89?'Memory is nearly full':s.cpu>80?'Busy CPU · '+s.cpu+'%':'Tap me to talk'
  $('#gpu').textContent=s.gpu?s.gpu.load+'%':'—'
  $('#temp').textContent=s.gpu?s.gpu.temp+' °C':'—'
  $('#video').textContent=s.gpu?'VRAM   '+(s.gpu.used/1024).toFixed(1)+' / '+(s.gpu.total/1024).toFixed(1)+' GB':'VRAM • NO SAMPLE'
@@ -321,18 +322,24 @@ $('#memory').onclick=()=>editStore(true);$('#pref').onclick=()=>editStore(false)
  const active=nativeListening||recording||$('#mic').textContent==='Listening'
  const state=$('#review').open?'REVIEW':document.body.dataset.action==='running'?'EXECUTING':active?'LISTENING':playing?'SPEAKING':busy?'THINKING':wakeOn?'STANDING BY':'READY'
  if($('#status').textContent!==state)$('#status').textContent=state
- $('#quiet').hidden=!playing&&$('#stop').hidden;if(!canvas.offsetWidth)return
+ $('#quiet').hidden=!playing&&$('#stop').hidden;if(!canvas.offsetWidth&&!document.body.classList.contains('petMode'))return
  let volume=recording?micEnergy:0
  if(playing&&analyser){
  analyser.getByteTimeDomainData(signal)
  volume=Math.min(1,Math.sqrt(signal.reduce((v,x)=>v+(x-128)**2,0)/256)/32)
  }
- const face=$('#portrait')
+ const mini=document.body.classList.contains('petMode')
+ const face=mini?$('#petFace'):$('#portrait')
  if(!face.hidden){
  if(ms>nextBlink){blinkEnd=ms+134;nextBlink=ms+2900+Math.random()*2500}
  const pose=paused?'':ms<blinkEnd?'-blink':!playing||volume<.035?'':volume>.23?'-talk':'-soft'
- if(previousPose!==pose&&ms-lastPose>68){face.src='/'+localStorage.veyraLook+pose+'.png';previousPose=pose;lastPose=ms}
+ if(previousPose!==pose&&ms-lastPose>68){face.src='/'+(localStorage.veyraLook==='ember'?'ember':'nova')+pose+'.png';previousPose=pose;lastPose=ms}
  face.style.transform=paused?'none':'translateY('+(Math.sin(ms*.002)*3-(active?6:0))+'px) rotate('+(active?-3:Math.sin(ms*.0012)*1.2)+'deg)'
+ }
+ if(mini){
+ const message=state==='SPEAKING'?$('#caption').textContent:state==='READY'||state==='STANDING BY'?$('#scene').textContent||$('#pet').dataset.mood||'Tap me to talk':state
+ if($('#bubble').textContent!==message)$('#bubble').textContent=message
+ return
  }
  amplitude=paused?0:amplitude*.76+volume*.24
  if(!paused)phase+=dt*.00046*(busy?3:1)
@@ -469,7 +476,8 @@ if(native){
  }
  nativeListening=false
  if(playing||busy||document.querySelector('dialog[open]'))return
- submitVoice(words)
+ $('#heardAs').value=words.slice(0,60)
+ submitVoice(correct(words))
  })
  native.sync()
  $('#mic').hidden=true;$('#talk').onclick=speakNow
@@ -486,3 +494,35 @@ document.addEventListener('keydown',e=>{
  else native?.dismiss()
 })
 
+
+const dictionary=()=>JSON.parse(localStorage.voiceTerms||'[]')
+function correct(words){
+ const terms=dictionary()
+ if(!terms.length)return words
+ const pattern=terms.map(([key])=>key.replace(/[.*+?^$()|[\]\\]/g,'\\$&')).join('|')
+ return words.replace(new RegExp('(?<!\\w)('+pattern+')(?!\\w)','gi'),match=>terms.find(([key])=>key===match.toLowerCase())[1])
+}
+function showTerms(){$('#lexicon').textContent=dictionary().map(pair=>pair.join(' → ')).join(' · ')}
+showTerms()
+$('#teach').onclick=()=>{
+ const key=$('#heardAs').value.trim().toLowerCase(),value=$('#meant').value.trim()
+ if(!key||!value)return
+ localStorage.voiceTerms=JSON.stringify([[key,value],...dictionary().filter(([k])=>k!==key)].slice(0,50).sort((a,b)=>b[0].length-a[0].length))
+ $('#meant').value='';showTerms()
+}
+$('#unlearn').onclick=()=>{localStorage.removeItem('voiceTerms');showTerms()}
+if(native){
+ const compact=on=>{
+ document.body.classList.toggle('petMode',on)
+ $('#pet').hidden=!on
+ $('#petFace').src=appearance.value==='ember'?'/ember.png':'/nova.png'
+ native.compact(on)
+ }
+ $('#float').hidden=false
+ $('#float').onclick=()=>compact(true)
+ $('#expand').onclick=()=>compact(false)
+ $('#petTalk').onclick=speakNow
+ $('#petStop').onclick=()=>{silence();if(ongoing)native.converse();native.release()}
+ native.scene(text=>{$('#scene').hidden=!text;$('#scene').textContent=text;$('#grip').textContent=text?'● LIVE SCREEN':'⠿　 V E Y R A'})
+ new MutationObserver(()=>{if(document.querySelector('dialog[open]')&&!$('#pet').hidden)compact(false)}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
+}

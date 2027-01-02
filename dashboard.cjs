@@ -1,9 +1,11 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 process.chdir(__dirname);
-process.on('message',({id,clip})=>{
+process.on('message',({id,clip,identify,enroll})=>{
  let text=''
- try{text=require('./recognize.cjs')(Buffer.from(clip,'base64'))}catch(e){console.error(e.message)}
- process.send({id,text})
+ try{if(!enroll)text=require('./recognize.cjs')(Buffer.from(clip,'base64'))}catch(e){console.error(e.message)}
+ let vector
+ try{if(identify)vector=require('./speaker.cjs').encode(Buffer.from(clip,'base64'))}catch(e){console.error(e.message)}
+ process.send({id,text,vector})
 })
 const secret=process.env.VEYRA_SESSION
 delete process.env.VEYRA_SESSION
@@ -49,7 +51,7 @@ http.createServer(async(req,res)=>{
  if(req.method==='GET'&&req.url==='/gsap.js')return send(fs.readFileSync(require.resolve('gsap/dist/gsap.min.js')),200,'text/javascript')
  if(req.method==='GET'&&/^\/(nova|ember)(-soft|-blink|-talk)?\.png$/.test(req.url)){res.writeHead(200,{'Content-Type':'image/png'});return res.end(fs.readFileSync('web'+req.url))}
  if(req.method==='GET'&&req.url==='/deck.css')return send(fs.readFileSync('web/deck.css'),200,'text/css')
- if(req.method==='GET'&&['/missions.mjs','/commands.mjs','/','/app.js','/three.module.min.js','/three.core.min.js'].includes(req.url))return send(fs.readFileSync('web'+(req.url==='/'?'/index.html':req.url)),200,req.url==='/'?'text/html':'text/javascript');
+ if(req.method==='GET'&&['/walk.mjs','/missions.mjs','/commands.mjs','/','/app.js','/three.module.min.js','/three.core.min.js'].includes(req.url))return send(fs.readFileSync('web'+(req.url==='/'?'/index.html':req.url)),200,req.url==='/'?'text/html':'text/javascript');
  if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send('Forbidden',403);
  if(req.url==='/setup'&&bootstrap){bootstrap.start();return send('Started')}
  if(req.url==='/status'){

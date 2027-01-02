@@ -1,3 +1,4 @@
+import {walker} from '/walk.mjs'
 let streamController
 import {missions} from '/missions.mjs';
 import {command,spokenIntent,conversational} from '/commands.mjs';
@@ -525,4 +526,28 @@ if(native){
  $('#petStop').onclick=()=>{silence();if(ongoing)native.converse();native.release()}
  native.scene(text=>{$('#scene').hidden=!text;$('#scene').textContent=text;$('#grip').textContent=text?'● LIVE SCREEN':'⠿　 V E Y R A'})
  new MutationObserver(()=>{if(document.querySelector('dialog[open]')&&!$('#pet').hidden)compact(false)}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']})
+}
+
+if(native){
+ native.identity(label=>{$('#identity').textContent=label;caption(label)})
+ $('#enroll').onclick=()=>{
+ if(ongoing||busy)return hint('End conversation first.')
+ options.close();native.profile('enroll')
+ }
+ $('#eraseVoice').onclick=()=>{native.profile('clear');options.close()}
+ let roaming=!paused,started=false
+ async function startWalk(){
+ if(!started){
+ try{
+ 
+ walker($('#walker'),native,()=>roaming&&!paused&&!busy&&!playing&&!nativeListening)
+ started=true
+ }catch(e){console.error(e.stack);$('#bubble').textContent='3D unavailable';return}
+ }
+ $('#pet').classList.add('walking')
+ $('#walker').hidden=false
+ $('#roam').textContent=roaming?'Park':'Walk'
+ }
+ $('#float').addEventListener('click',startWalk)
+ $('#roam').onclick=()=>{roaming=!roaming;if(roaming&&paused)$('#motion').click();startWalk()}
 }

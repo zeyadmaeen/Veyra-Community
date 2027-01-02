@@ -150,3 +150,8 @@ body.petMode>*:not(#pet),body.petMode:before,body.petMode:after{display:none!imp
 #petFace{height:190px;width:196px;object-fit:contain;filter:drop-shadow(0 4px 9px #16334099)}
 #pet #petTalk:hover img{filter:drop-shadow(0 0 10px #71eeff)}
 #options input{padding:6px;width:45%;margin:4px}
+
+#walker{width:190px;height:190px}
+#pet button:not(#petTalk){padding:5px 10px}
+#pet.walking #petFace{display:none!important}
+#identity{color:#73e2ce}

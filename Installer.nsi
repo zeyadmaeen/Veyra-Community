@@ -1,6 +1,6 @@
 Unicode true
 RequestExecutionLevel user
-Name "Veyra 1.3 Beta"
+Name "Veyra 1.4 Beta"
 OutFile "Veyra-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\Veyra Desktop"
 SetCompressor zlib
@@ -18,7 +18,7 @@ Section
  CreateShortCut "$SMPROGRAMS\Veyra.lnk" "$INSTDIR\Veyra.exe"
  CreateShortCut "$DESKTOP\Veyra.lnk" "$INSTDIR\Veyra.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "DisplayName" "Veyra Desktop"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "DisplayVersion" "1.3.0-beta.1"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "DisplayVersion" "1.4.0-beta.1"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "DisplayIcon" "$INSTDIR\Veyra.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VeyraDesktop" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  Exec '"$INSTDIR\Veyra.exe"'

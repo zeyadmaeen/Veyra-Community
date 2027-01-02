@@ -19,6 +19,7 @@ Get-VerifiedArchive 'dist\whisper.tar.bz2' 'https://github.com/k2-fsa/sherpa-onn
 tar.exe -xjf dist\whisper.tar.bz2 -C "$target\resources\app" --include '*.int8.onnx' --include '*tokens.txt'
 if($LASTEXITCODE -or !(Test-Path "$target\resources\app\sherpa-onnx-whisper-base.en\base.en-decoder.int8.onnx")){throw 'Whisper extraction failed'}
 Invoke-WebRequest 'https://raw.githubusercontent.com/openai/whisper/main/LICENSE' -OutFile "$target\WHISPER-LICENSE.txt"
+Get-VerifiedArchive "$target\resources\app\speaker.onnx" 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx' '98DAF9BCF1C8ABF3DB374FEC4C27A5EDA7C58705BB3F180D057B085A72A88BB5'
 $instructions=Get-ChildItem -LiteralPath $target -Force -Recurse | Sort-Object FullName -Descending | ForEach-Object {
  $op=if($_.PSIsContainer){'RMDir'}else{'Delete'}
  $relative=$_.FullName.Substring($target.Length).Replace('$','$$')
